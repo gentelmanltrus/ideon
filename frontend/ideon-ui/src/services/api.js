@@ -211,7 +211,7 @@ export async function getUserProfile(username) {
 
 // Updates the user profile
 export async function updateUserProfile({ username, bio }) {
-    const updatedUser = await request("/api/users/me", {
+    const updatedUser = await request("/users/me", {
         method: "PUT",
         body: JSON.stringify({ username, bio })
     });
