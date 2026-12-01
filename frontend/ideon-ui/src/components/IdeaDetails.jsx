@@ -239,8 +239,13 @@ export default function IdeaDetails() {
             <h1 className="idea-details-title">{idea.title}</h1>
 
             <div className="idea-details-meta">
-                <div>Category: <span>{idea.categoryName}</span></div>
-                <div>Author: <span>{idea.authorUsername}</span></div>
+                 <div>Category: <span>{idea.categoryName}</span></div>
+                 <div>
+                    Author:{" "}
+                    <Link to={`/profile/${idea.authorUsername}`} className="profile-name-link">
+                        {idea.authorUsername}
+                    </Link>
+                </div>
                 <div>Created: <span>{new Date(idea.createdAt).toLocaleString()}</span></div>
             </div>
 
@@ -345,7 +350,10 @@ export default function IdeaDetails() {
                         {comments.map((comment) => (
                             <article key={comment.id} className="comment-item">
                                 <div className="comment-header">
-                                    <span className="comment-author">{comment.authorUsername}</span>
+                                    <span className="comment-author">
+                                        <Link to={`/profile/${comment.authorUsername}`} className="profile-name-link"> {comment.authorUsername}
+                                        </Link>
+                                    </span>
                                     <span className="comment-time">
                                         {new Date(comment.createdAt).toLocaleString()}
                                     </span>
