@@ -208,7 +208,8 @@ export default function MainPage() {
 
                                 <div>
                                     <p className="author-name">
-                                        {idea.authorUsername || "Unknown author"}
+                                        {<Link to={`/profile/${idea.authorUsername}`} className="profile-name-link"> {idea.authorUsername}
+                                        </Link> || "Unknown author"}
                                     </p>
                                     <p className="post-time">
                                         {idea.categoryName}
