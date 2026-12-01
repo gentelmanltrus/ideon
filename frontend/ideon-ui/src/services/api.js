@@ -204,7 +204,26 @@ export async function updateCollaborationRequestStatus(
         body: JSON.stringify({ status })
     });
 }
-
+// Retrieves the user profile
 export async function getUserProfile(username) {
     return request(`/users/${username}`);
+}
+
+// Updates the user profile
+export async function updateUserProfile({ username, bio }) {
+    const updatedUser = await request("/api/users/me", {
+        method: "PUT",
+        body: JSON.stringify({ username, bio })
+    });
+
+    // Syncs localStorage so the Navbar and current session reflect the new username
+    const existingUser = getCurrentUser();
+    if (existingUser) {
+        localStorage.setItem(
+            "ideon_user",
+            JSON.stringify({ ...existingUser, ...updatedUser })
+        );
+    }
+
+    return updatedUser;
 }
