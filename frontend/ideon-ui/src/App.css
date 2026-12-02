@@ -37,3 +37,20 @@ input{
   margin-top: 5px;
   cursor: pointer;
 }
+
+.profile-name-link {
+    color: var(--color-primary, #4f46e5);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.profile-name-link:hover {
+    color: var(--color-primary, #4f46e5);
+    text-decoration: underline;
+}
+
+.author-avatar-link {
+    text-decoration: none;
+    display: inline-flex;
+}
