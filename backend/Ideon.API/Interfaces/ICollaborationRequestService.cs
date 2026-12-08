@@ -16,11 +16,20 @@ public interface ICollaborationRequestService
     GetIncomingAsync(int authorId);
     //this method retrieves all outgoing collaboration requests for a specific user. It takes the user's ID as a parameter and returns a collection of CollaborationRequestResponseDto objects representing the outgoing requests.
     Task<(
-    CollaborationRequestResponseDto? Request,
-    string? ErrorCode
+    CollaborationRequestResponseDto? Request, string? ErrorCode
 )>
     UpdateStatusAsync(
         int requestId,
         int authorId,
         string status);
+
+    Task<(
+IEnumerable<CollaborationMessageResponseDto>? Messages, string? ErrorCode
+)> GetMessagesAsync(int requestId, int userId);
+
+    Task<(
+        CollaborationMessageResponseDto? Message,
+        string? ErrorCode
+    )> SendMessageAsync(int requestId, int senderId, string content);
+
 }
