@@ -74,6 +74,37 @@ namespace Ideon.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ideon.API.Models.CollaborationMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CollaborationRequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SenderId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CollaborationRequestId");
+
+                    b.HasIndex("SenderId");
+
+                    b.ToTable("CollaborationMessages");
+                });
+
             modelBuilder.Entity("Ideon.API.Models.CollaborationRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -257,6 +288,25 @@ namespace Ideon.API.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Ideon.API.Models.CollaborationMessage", b =>
+                {
+                    b.HasOne("Ideon.API.Models.CollaborationRequest", "CollaborationRequest")
+                        .WithMany()
+                        .HasForeignKey("CollaborationRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Ideon.API.Models.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CollaborationRequest");
+
+                    b.Navigation("Sender");
                 });
 
             modelBuilder.Entity("Ideon.API.Models.CollaborationRequest", b =>
