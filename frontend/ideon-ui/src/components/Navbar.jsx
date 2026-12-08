@@ -83,10 +83,7 @@ return (
                 <ul className="nav-notification-list">
                   {pendingRequests.map((req) => (
                     <li key={req.id} className="nav-notification-item">
-                      <Link
-                        to={`/ideas/${req.ideaId}`}
-                        onClick={() => setOpen(false)}
-                      >
+                      <Link to={`/profile/${user.username}`}>
                         <strong>{req.username}</strong> requested to join{" "}
                         <span>{req.ideaTitle}</span>
                       </Link>

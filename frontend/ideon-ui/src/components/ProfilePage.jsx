@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { getUserProfile, getCurrentUser, updateUserProfile } from "../services/api";
+import { getUserProfile, getCurrentUser, updateUserProfile, getIncomingCollaborationRequests, getMyCollaborationRequests,
+updateCollaborationRequestStatus} from "../services/api";
+import CollaborationChat from "../components/CollaborationChat.jsx";
 import "../styles/ProfilePage.css";
 
 export default function ProfilePage() {
@@ -18,7 +20,13 @@ export default function ProfilePage() {
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState("");
 
-    const isOwnProfile =
+    const [incomingRequests, setIncomingRequests] = useState([]);
+    const [myRequests, setMyRequests] = useState([]);
+    const [collabError, setCollabError] = useState("");
+    const [busyRequestId, setBusyRequestId] = useState(null);
+    const [chatRequest, setChatRequest] = useState(null);
+
+ const isOwnProfile =
         currentUser &&
         profile &&
         currentUser.username.toLowerCase() === profile.username.toLowerCase();
@@ -40,6 +48,57 @@ export default function ProfilePage() {
                 setLoading(false);
             });
     }, [username]);
+
+    useEffect(() => {
+        if (!isOwnProfile) {
+            setIncomingRequests([]);
+            setMyRequests([]);
+            return;
+        }
+
+        let cancelled = false;
+        setCollabError("");
+
+        Promise.all([
+            getIncomingCollaborationRequests(),
+            getMyCollaborationRequests()
+        ])
+            .then(([incoming, mine]) => {
+                if (!cancelled) {
+                    setIncomingRequests(Array.isArray(incoming) ? incoming : []);
+                    setMyRequests(Array.isArray(mine) ? mine : []);
+                }
+            })
+            .catch((err) => {
+                if (!cancelled) {
+                    setCollabError(err.message || "Failed to load collaboration requests.");
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [isOwnProfile]);
+
+    async function handleDecision(requestId, status) {
+        setCollabError("");
+        setBusyRequestId(requestId);
+
+        try {
+            const updated = await updateCollaborationRequestStatus(requestId, status);
+            setIncomingRequests((current) =>
+                current.map((req) =>
+                    req.id === requestId
+                        ? { ...req, status: updated?.status ?? status }
+                        : req
+                )
+            );
+        } catch (err) {
+            setCollabError(err.message || "Failed to update request status.");
+        } finally {
+            setBusyRequestId(null);
+        }
+    }
 
     async function handleSave(e) {
         e.preventDefault();
@@ -161,7 +220,157 @@ export default function ProfilePage() {
                     </form>
                 )}
             </div>
-            
+
+            {isOwnProfile && (
+                <>
+                    {collabError && (
+                        <p className="profile-error" role="alert">
+                            {collabError}
+                        </p>
+                    )}
+
+                    {/* Incoming Collaboration Requests (for ideas you authored) */}
+                    <h2 className="profile-ideas-title">
+                        Incoming Collaboration Requests ({incomingRequests.length})
+                    </h2>
+
+                    <div className="profile-ideas-grid" style={{ marginBottom: "24px" }}>
+                        {incomingRequests.length > 0 ? (
+                            incomingRequests.map((req) => (
+                                <div
+                                    key={req.id}
+                                    className="idea-card"
+                                    style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        gap: "12px",
+                                        flexWrap: "wrap"
+                                    }}
+                                >
+                                    <div>
+                                        <Link
+                                            to={`/profile/${req.username}`}
+                                            className="idea-title-link"
+                                        >
+                                            {req.username}
+                                        </Link>{" "}
+                                        wants to collaborate on{" "}
+                                        <Link
+                                            to={`/ideas/${req.ideaId}`}
+                                            className="idea-title-link"
+                                        >
+                                            {req.ideaTitle}
+                                        </Link>
+                                        <div className="idea-meta" style={{ marginTop: "6px" }}>
+                                            <span className="idea-category-badge">
+                                                {req.status}
+                                            </span>
+                                            <span className="idea-date">
+                                                Requested on{" "}
+                                                {new Date(req.createdAt).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div style={{ display: "flex", gap: "8px" }}>
+                                        {req.status === "Pending" && (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    className="profile-save-btn"
+                                                    disabled={busyRequestId === req.id}
+                                                    onClick={() => handleDecision(req.id, "Accepted")}
+                                                >
+                                                    Accept
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="profile-cancel-btn"
+                                                    disabled={busyRequestId === req.id}
+                                                    onClick={() => handleDecision(req.id, "Rejected")}
+                                                >
+                                                    Reject
+                                                </button>
+                                            </>
+                                        )}
+
+                                        {req.status === "Accepted" && (
+                                            <button
+                                                type="button"
+                                                className="profile-edit-btn"
+                                                onClick={() => setChatRequest(req)}
+                                            >
+                                                Message
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="profile-empty-state">
+                                No incoming collaboration requests yet.
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Sent Collaboration Requests (ideas you applied to) */}
+                    <h2 className="profile-ideas-title">
+                        My Collaboration Requests ({myRequests.length})
+                    </h2>
+
+                    <div className="profile-ideas-grid" style={{ marginBottom: "24px" }}>
+                        {myRequests.length > 0 ? (
+                            myRequests.map((req) => (
+                                <div
+                                    key={req.id}
+                                    className="idea-card"
+                                    style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        gap: "12px",
+                                        flexWrap: "wrap"
+                                    }}
+                                >
+                                    <div>
+                                        <Link
+                                            to={`/ideas/${req.ideaId}`}
+                                            className="idea-title-link"
+                                        >
+                                            {req.ideaTitle}
+                                        </Link>
+                                        <div className="idea-meta" style={{ marginTop: "6px" }}>
+                                            <span className="idea-category-badge">
+                                                {req.status}
+                                            </span>
+                                            <span className="idea-date">
+                                                Sent on{" "}
+                                                {new Date(req.createdAt).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {req.status === "Accepted" && (
+                                        <button
+                                            type="button"
+                                            className="profile-edit-btn"
+                                            onClick={() => setChatRequest(req)}
+                                        >
+                                            Message Author
+                                        </button>
+                                    )}
+                                </div>
+                            ))
+                        ) : (
+                            <div className="profile-empty-state">
+                                You haven't sent any collaboration requests yet.
+                            </div>
+                        )}
+                    </div>
+                </>
+            )}
+
             {/* Created ideas */}
             <h2 className="profile-ideas-title">
                 Ideas Created by {profile.username} ({profile.ideas.length})
@@ -194,6 +403,12 @@ export default function ProfilePage() {
                     </div>
                 )}
             </div>
+
+            <CollaborationChat
+                request={chatRequest}
+                isOpen={Boolean(chatRequest)}
+                onClose={() => setChatRequest(null)}
+            />
         </div>
     );
 }
