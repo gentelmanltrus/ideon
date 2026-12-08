@@ -227,3 +227,15 @@ export async function updateUserProfile({ username, bio }) {
 
     return updatedUser;
 }
+
+// Retrieves and sends collaboration meessages
+export async function getCollaborationMessages(requestId) {
+  return request(`/collaboration-requests/${requestId}/messages`);
+}
+
+export async function sendCollaborationMessage(requestId, content) {
+  return request(`/collaboration-requests/${requestId}/messages`, {
+    method: "POST",
+    body: JSON.stringify({ content })
+  });
+}
