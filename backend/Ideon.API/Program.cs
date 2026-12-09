@@ -64,6 +64,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services
+    .AddHealthChecks()
+    .AddNpgSql(
+        builder.Configuration.GetConnectionString("DefaultConnection")!);
+
 // Add CORS policy to allow requests from the frontend application running on http://localhost:5173. cors is a security feature implemented by web browsers that restricts web pages from making requests to a different domain than the one that served the web page. By adding this CORS policy, the backend API allows requests from the specified frontend origin, enabling communication between the frontend and backend during development.
 builder.Services.AddCors(options =>
 {
@@ -77,6 +82,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.MapHealthChecks("/health");
 // Apply any pending migrations to the database when the application starts. This ensures that the database schema is up-to-date with the latest changes defined in the application's code. It uses a scoped service provider to create a scope for resolving the AppDbContext, and then calls Database.MigrateAsync() to apply migrations.
 using (var scope = app.Services.CreateScope())
 {
