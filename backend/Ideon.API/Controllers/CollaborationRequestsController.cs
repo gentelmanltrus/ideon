@@ -87,69 +87,156 @@ public class CollaborationRequestsController : ControllerBase
         return Ok(requests);
     }
     //this method retrieves all incoming collaboration requests for a specific author. It takes the author's ID as a parameter and returns a collection of CollaborationRequestResponseDto objects representing the incoming requests.
-[HttpGet("collaboration-requests/incoming")]
-public async Task<IActionResult> GetIncoming()
-{
-    var userIdValue = User.FindFirstValue(
-        ClaimTypes.NameIdentifier);
-
-    if (!int.TryParse(userIdValue, out var userId))
+    [HttpGet("collaboration-requests/incoming")]
+    public async Task<IActionResult> GetIncoming()
     {
-        return Unauthorized();
+        var userIdValue = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var requests = await _service.GetIncomingAsync(userId);
+
+        return Ok(requests);
+    }
+    //  Updates the status of a collaboration request.
+    [HttpPatch("collaboration-requests/{requestId:int}/status")]
+    public async Task<IActionResult> UpdateStatus(
+        int requestId,
+        [FromBody] UpdateCollaborationRequestStatusDto dto)
+    {
+        var userIdValue = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _service.UpdateStatusAsync(
+            requestId,
+            userId,
+            dto.Status);
+
+        if (result.Request is not null)
+        {
+            return Ok(result.Request);
+        }
+
+        return result.ErrorCode switch
+        {
+            "request_not_found" => NotFound(new
+            {
+                message = "Collaboration request not found."
+            }),
+
+            "forbidden" => Forbid(),
+
+            "already_processed" => Conflict(new
+            {
+                message = "This request has already been processed."
+            }),
+
+            "invalid_status" => BadRequest(new
+            {
+                message = "Status must be Accepted or Rejected."
+            }),
+
+            _ => StatusCode(500, new
+            {
+                message = "An unexpected error occurred."
+            })
+        };
+    }
+    [HttpGet("collaboration-requests/{requestId:int}/messages")]
+    public async Task<IActionResult> GetMessages(int requestId)
+    {
+        var userIdValue = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _service.GetMessagesAsync(requestId, userId);
+
+        if (result.Messages is not null)
+        {
+            return Ok(result.Messages);
+        }
+
+        return result.ErrorCode switch
+        {
+            "request_not_found" => NotFound(new
+            {
+                code = result.ErrorCode,
+                message = "Collaboration request not found."
+            }),
+
+            "forbidden" => Forbid(),
+
+            _ => StatusCode(500, new
+            {
+                message = "An unexpected error occurred."
+            })
+        };
     }
 
-    var requests = await _service.GetIncomingAsync(userId);
-
-    return Ok(requests);
-}
-//  Updates the status of a collaboration request.
-[HttpPatch("collaboration-requests/{requestId:int}/status")]
-public async Task<IActionResult> UpdateStatus(
-    int requestId,
-    [FromBody] UpdateCollaborationRequestStatusDto dto)
-{
-    var userIdValue = User.FindFirstValue(
-        ClaimTypes.NameIdentifier);
-
-    if (!int.TryParse(userIdValue, out var userId))
+    [HttpPost("collaboration-requests/{requestId:int}/messages")]
+    public async Task<IActionResult> SendMessage(
+        int requestId,
+        [FromBody] CreateCollaborationMessageDto dto)
     {
-        return Unauthorized();
+        var userIdValue = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _service.SendMessageAsync(
+            requestId,
+            userId,
+            dto.Content);
+
+        if (result.Message is not null)
+        {
+            return Created(
+                $"/api/collaboration-requests/{requestId}/messages",
+                result.Message);
+        }
+
+        return result.ErrorCode switch
+        {
+            "empty_message" => BadRequest(new
+            {
+                code = result.ErrorCode,
+                message = "Message content cannot be empty."
+            }),
+
+            "request_not_found" => NotFound(new
+            {
+                code = result.ErrorCode,
+                message = "Collaboration request not found."
+            }),
+
+            "forbidden" => Forbid(),
+
+            "not_accepted" => BadRequest(new
+            {
+                code = result.ErrorCode,
+                message = "Messaging is only available for accepted collaboration requests."
+            }),
+
+            _ => StatusCode(500, new
+            {
+                message = "An unexpected error occurred."
+            })
+        };
     }
-
-    var result = await _service.UpdateStatusAsync(
-        requestId,
-        userId,
-        dto.Status);
-
-    if (result.Request is not null)
-    {
-        return Ok(result.Request);
-    }
-
-    return result.ErrorCode switch
-    {
-        "request_not_found" => NotFound(new
-        {
-            message = "Collaboration request not found."
-        }),
-
-        "forbidden" => Forbid(),
-
-        "already_processed" => Conflict(new
-        {
-            message = "This request has already been processed."
-        }),
-
-        "invalid_status" => BadRequest(new
-        {
-            message = "Status must be Accepted or Rejected."
-        }),
-
-        _ => StatusCode(500, new
-        {
-            message = "An unexpected error occurred."
-        })
-    };
-}
-
 }

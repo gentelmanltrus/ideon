@@ -4,18 +4,22 @@ import {
     createComment,
     getComments,
     getIdeaById,
-    getToken
+    getToken,
+    getCurrentUser,
+    createRating,
+    getRatings,
+    updateMyRating,
+    createCollaborationRequest,
+    getMyCollaborationRequests
 } from "../services/api";
-import { createRating, getRatings, updateMyRating } from "../services/api";
-import {
-    createCollaborationRequest
-} from "../services/api";
+import CollaborationChat from "../components/CollaborationChat";
 import "../styles/IdeaDetails.css";
 
 //summary: This file contains the IdeaDetails component, which displays detailed information about a specific idea, including its title, description, category, author, creation date, and comments. It uses React hooks to manage state and side effects. The component fetches the idea details and comments from the API when it mounts and provides a form for users to submit new comments. Error handling is implemented to provide feedback to the user in case of issues during fetching or submission.
 export default function IdeaDetails() {
     const { id } = useParams();
 
+    const currentUser = getCurrentUser();
     const [idea, setIdea] = useState(null);
     const [comments, setComments] = useState([]);
     const [commentText, setCommentText] = useState("");
@@ -31,6 +35,8 @@ export default function IdeaDetails() {
     const [collaborationError, setCollaborationError] = useState("");
     const [collaborationMessage, setCollaborationMessage] = useState("");
     const [collaborationLoading, setCollaborationLoading] = useState(false);
+    const [myRequest, setMyRequest] = useState(null);
+    const [chatRequest, setChatRequest] = useState(null);
 
     const [ratings, setRatings] = useState([]);
     const [ratingValues, setRatingValues] = useState({
@@ -65,6 +71,92 @@ export default function IdeaDetails() {
         }
 
         loadIdea();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadComments() {
+            try {
+                const data = await getComments(id);
+
+                if (!cancelled) {
+                    setComments(data);
+                    setCommentsError("");
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setCommentsError(err.message);
+                }
+            } finally {
+                if (!cancelled) {
+                    setCommentsLoading(false);
+                }
+            }
+        }
+
+        loadComments();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
+
+useEffect(() => {
+        let cancelled = false;
+        async function loadIdea() {
+            setLoading(true);
+            setError("");
+
+            try {
+                const data = await getIdeaById(id);
+
+                if (!cancelled) {
+                    setIdea(data);
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setError(err.message);
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadIdea();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadMyRequest() {
+            if (!getToken() || typeof getMyCollaborationRequests !== "function") {
+                if (!cancelled) setMyRequest(null);
+                return;
+            }
+
+            try {
+                const mine = await getMyCollaborationRequests();
+                if (!cancelled && Array.isArray(mine)) {
+                    const match = mine.find((r) => Number(r.ideaId) === Number(id)) || null;
+                    setMyRequest(match);
+                }
+            } catch {
+                // Ignore if unauthenticated or endpoint unavailable
+            }
+        }
+
+        loadMyRequest();
 
         return () => {
             cancelled = true;
@@ -162,8 +254,19 @@ export default function IdeaDetails() {
         setCollaborationLoading(true);
 
         try {
-            await createCollaborationRequest(id);
+            const created = await createCollaborationRequest(id);
 
+            setMyRequest(
+                created && created.id
+                    ? created
+                    : {
+                        ideaId: Number(id),
+                        ideaTitle: idea?.title || "",
+                        username: currentUser?.username || "",
+                        status: "Pending",
+                        createdAt: new Date().toISOString()
+                    }
+            );
             setCollaborationMessage(
                 "Your collaboration request has been sent."
             );
@@ -232,6 +335,11 @@ export default function IdeaDetails() {
         return <main className="idea-details-container"><p className="loading-state">Idea not found.</p></main>;
     }
 
+    const isAuthor =
+        currentUser &&
+        idea.authorUsername &&
+        currentUser.username?.toLowerCase() === idea.authorUsername.toLowerCase();
+
     return (
         <main className="idea-details-container">
             <Link to="/main" className="idea-details-back-link">← Back to ideas</Link>
@@ -239,8 +347,8 @@ export default function IdeaDetails() {
             <h1 className="idea-details-title">{idea.title}</h1>
 
             <div className="idea-details-meta">
-                 <div>Category: <span>{idea.categoryName}</span></div>
-                 <div>
+                <div>Category: <span>{idea.categoryName}</span></div>
+                <div>
                     Author:{" "}
                     <Link to={`/profile/${idea.authorUsername}`} className="profile-name-link">
                         {idea.authorUsername}
@@ -257,16 +365,41 @@ export default function IdeaDetails() {
                     <div className="collaboration-card">
                         <p style={{ marginTop: 0 }}>The author is looking for a builder.</p>
 
-                        <button
-                            type="button"
-                            className="idea-details-action-btn"
-                            onClick={handleCollaborationRequest}
-                            disabled={collaborationLoading || !getToken()}
-                        >
-                            {collaborationLoading
-                                ? "Sending..."
-                                : "Request to collaborate"}
-                        </button>
+                        {isAuthor ? (
+                            <p className="status-message" role="status">
+                                This is your idea. Manage incoming requests and chats from your{" "}
+                                <Link to={`/profile/${currentUser.username}`} className="profile-name-link">
+                                    profile
+                                </Link>.
+                            </p>
+                        ) : myRequest ? (
+                            <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                                <p className="status-message" role="status" style={{ margin: 0 }}>
+                                    Collaboration request status: <strong>{myRequest.status}</strong>
+                                </p>
+
+                                {myRequest.status === "Accepted" && myRequest.id && (
+                                    <button
+                                        type="button"
+                                        className="idea-details-action-btn"
+                                        onClick={() => setChatRequest(myRequest)}
+                                    >
+                                        Message {idea.authorUsername}
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <button
+                                type="button"
+                                className="idea-details-action-btn"
+                                onClick={handleCollaborationRequest}
+                                disabled={collaborationLoading || !getToken()}
+                            >
+                                {collaborationLoading
+                                    ? "Sending..."
+                                    : "Request to collaborate"}
+                            </button>
+                        )}
 
                         {!getToken() && (
                             <p style={{ marginTop: "12px", marginBottom: 0 }}>
@@ -391,6 +524,12 @@ export default function IdeaDetails() {
                     </form>
                 </div>
             </section>
+
+            <CollaborationChat
+                request={chatRequest}
+                isOpen={Boolean(chatRequest)}
+                onClose={() => setChatRequest(null)}
+            />
         </main>
     );
 }
