@@ -1,0 +1,29 @@
+name: Ideon CI
+
+on:
+	push:
+		branches: [main]
+	pull_request:
+		branches: [main]
+
+jobs:
+	backend:
+		runs-on: ubuntu-latest
+
+		steps:
+			- name: Checkout repository
+				uses: actions/checkout@v4
+
+			- name: Setup .NET
+				uses: actions/setup-dotnet@v4
+				with:
+					dotnet-version: 10.0.x
+
+			- name: Restore dependencies
+				run: dotnet restore backend/Ideon.API/Ideon.API.csproj
+
+			- name: Build backend
+				run: dotnet build backend/Ideon.API/Ideon.API.csproj --no-restore
+
+			- name: Run backend tests
+				run: dotnet test backend/Ideon.Tests/Ideon.Tests.csproj
