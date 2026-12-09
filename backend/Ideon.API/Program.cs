@@ -77,6 +77,14 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+// Apply any pending migrations to the database when the application starts. This ensures that the database schema is up-to-date with the latest changes defined in the application's code. It uses a scoped service provider to create a scope for resolving the AppDbContext, and then calls Database.MigrateAsync() to apply migrations.
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+    await dbContext.Database.MigrateAsync();
+}
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
