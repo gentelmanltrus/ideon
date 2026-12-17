@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Ideon.Tests.Integration;
 //this class contains integration tests for the Ideas API endpoints. It uses a WebApplicationFactory to create an in-memory test server and an HttpClient to send requests to the API. The tests verify that the API returns the expected status codes and content types, as well as validating the structure of the JSON responses.
-public sealed class IdeasApiTests : IClassFixture<WebApplicationFactory<Program>>
+[Collection("Ideon API")]
+public sealed class IdeasApiTests
 {
     private readonly HttpClient _client;
     //the constructor takes a WebApplicationFactory<Program> as a parameter, which is used to create an HttpClient for sending requests to the API. The factory is provided by the IClassFixture interface, which ensures that the same instance of the factory is used for all tests in this class.

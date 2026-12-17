@@ -31,7 +31,7 @@ jobs:
           --health-retries 5
 
     env:
-      IDEON_TEST_CONNECTION: Host=localhost;Port=5432;Database=ideon_test;Username=postgres;Password=postgres
+      ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=ideon_test;Username=postgres;Password=postgres
 
     steps:
       - name: Checkout repository
@@ -49,6 +49,10 @@ jobs:
         run: dotnet build backend/Ideon.API/Ideon.API.csproj --no-restore --configuration Release
 
       - name: Run backend tests
+        env:
+          Jwt__Key: Ideon-CI-Only-Test-Signing-Key-Not-For-Production-2026
+          Jwt__Issuer: Ideon.Tests
+          Jwt__Audience: Ideon.Tests
         run: dotnet test backend/Ideon.Tests/Ideon.Tests.csproj --configuration Release
 
       - name: Check formatting
