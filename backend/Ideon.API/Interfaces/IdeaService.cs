@@ -179,7 +179,7 @@ public class IdeaService : IIdeaService
         idea.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
-        
+
         return await GetByIdAsync(id);
     }
 

@@ -7,16 +7,16 @@ export default function Navbar() {
   const user = getCurrentUser();
   const navigate = useNavigate();
 
-  const [requests, setRequests] = useState([]);
+  const [requestState, setRequestState] = useState({ username: null, requests: [] });
   const [open, setOpen] = useState(false);
 
   const token = getToken();
+  const username = user?.username;
+  const requests = requestState.username === username ? requestState.requests : [];
   const pendingRequests = requests.filter((r) => r.status === "Pending");
 
   useEffect(() => {
-    if (!user || !token) {
-      setRequests([]);
-      setOpen(false);
+    if (!username || !token) {
       return;
     }
 
@@ -25,19 +25,19 @@ export default function Navbar() {
     getIncomingCollaborationRequests()
       .then((data) => {
         if (!cancelled && Array.isArray(data)) {
-          setRequests(data);
+          setRequestState({ username, requests: data });
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setRequests([]);
+          setRequestState({ username, requests: [] });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [user?.username, token]);
+  }, [username, token]);
 
   const handleLogout = () => {
     clearAuth(); // 

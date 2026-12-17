@@ -1,12 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { login, register, saveAuth } from "../services/api";
 import "../styles/LoginForm.css";
 
 // The LoginForm component provides a user interface for signing in or registering an account. It manages form state, handles form submission, and interacts with the backend API for authentication.
 export default function LoginForm() {
-    const navigate = useNavigate();
-
     const [isRegister, setIsRegister] = useState(false);
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
