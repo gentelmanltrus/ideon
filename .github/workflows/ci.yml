@@ -31,6 +31,7 @@ jobs:
           --health-retries 5
 
     env:
+      IDEON_TEST_CONNECTION: Host=localhost;Port=5432;Database=ideon_test;Username=postgres;Password=postgres
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=ideon_test;Username=postgres;Password=postgres
 
     steps:
