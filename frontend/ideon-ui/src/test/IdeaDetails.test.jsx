@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
@@ -10,11 +9,13 @@ vi.mock('../services/api', () => ({
   createComment: vi.fn(),
   getComments: vi.fn(),
   getIdeaById: vi.fn(),
+  getCurrentUser: vi.fn(() => null),
   getToken: vi.fn(() => null),
   createRating: vi.fn(),
   getRatings: vi.fn(),
   updateMyRating: vi.fn(),
   createCollaborationRequest: vi.fn(),
+  getMyCollaborationRequests: vi.fn().mockResolvedValue([]),
 }));
 
 import { createComment, getComments, getIdeaById, getRatings, getToken } from '../services/api';

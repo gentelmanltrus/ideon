@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { getUserProfile, getCurrentUser, updateUserProfile, getIncomingCollaborationRequests, getMyCollaborationRequests,
 updateCollaborationRequestStatus} from "../services/api";
@@ -9,9 +9,14 @@ export default function ProfilePage() {
     const { username } = useParams();
     const currentUser = getCurrentUser();
 
-    const [profile, setProfile] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [profileState, setProfileState] = useState({
+        username: null,
+        profile: null,
+        error: null
+    });
+    const profile = profileState.username === username ? profileState.profile : null;
+    const loading = profileState.username !== username;
+    const error = loading ? null : profileState.error;
 
     // Edit state
     const [isEditing, setIsEditing] = useState(false);
@@ -32,32 +37,35 @@ export default function ProfilePage() {
         currentUser.username.toLowerCase() === profile.username.toLowerCase();
 
     useEffect(() => {
-        setLoading(true);
-        setError(null);
-        setIsEditing(false);
+        let cancelled = false;
 
         getUserProfile(username)
             .then((data) => {
-                setProfile(data);
-                setEditUsername(data.username || "");
-                setEditBio(data.bio || "");
-                setLoading(false);
+                if (!cancelled) {
+                    setProfileState({ username, profile: data, error: null });
+                    setEditUsername(data.username || "");
+                    setEditBio(data.bio || "");
+                    setIsEditing(false);
+                }
             })
             .catch((err) => {
-                setError(err.message);
-                setLoading(false);
+                if (!cancelled) {
+                    setProfileState({ username, profile: null, error: err.message });
+                    setIsEditing(false);
+                }
             });
+
+        return () => {
+            cancelled = true;
+        };
     }, [username]);
 
     useEffect(() => {
         if (!isOwnProfile) {
-            setIncomingRequests([]);
-            setMyRequests([]);
             return;
         }
 
         let cancelled = false;
-        setCollabError("");
 
         Promise.all([
             getIncomingCollaborationRequests(),
@@ -65,6 +73,7 @@ export default function ProfilePage() {
         ])
             .then(([incoming, mine]) => {
                 if (!cancelled) {
+                    setCollabError("");
                     setIncomingRequests(Array.isArray(incoming) ? incoming : []);
                     setMyRequests(Array.isArray(mine) ? mine : []);
                 }
@@ -122,10 +131,13 @@ export default function ProfilePage() {
                 return;
             }
 
-            setProfile((prev) => ({
-                ...prev,
-                username: updated.username,
-                bio: updated.bio
+            setProfileState((current) => ({
+                ...current,
+                profile: {
+                    ...current.profile,
+                    username: updated.username,
+                    bio: updated.bio
+                }
             }));
             setIsEditing(false);
         } catch (err) {
