@@ -1,12 +1,9 @@
+using System.Security.Claims;
 using Ideon.API.DTOs.Ideas;
 using Ideon.API.Services.Interfaces;
-using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 namespace Ideon.API.Controllers;
-
-using Ideon.API.DTOs.Common;
-
 // <summary>
 // The IdeasController class handles HTTP requests related to ideas, providing endpoints for CRUD operations.
 [ApiController]

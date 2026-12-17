@@ -14,7 +14,7 @@ public class IdeaServiceTests
     //fact attribute indicates that the method is a test method that should be executed by the test runner.
     [Fact]
     public async Task GetAllAsync_ReturnsIdeasWithAuthorAndCategoryDetails()
-    {   
+    {
         //await using statement ensures that the context is disposed of properly after use. The CreateContext method creates a new instance of the AppDbContext with an in-memory database for testing purposes.
         await using var context = CreateContext();
         await AddIdeaAsync(context);

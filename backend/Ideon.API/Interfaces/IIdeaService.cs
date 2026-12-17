@@ -1,5 +1,5 @@
-using Ideon.API.DTOs.Ideas;
 using Ideon.API.DTOs.Common;
+using Ideon.API.DTOs.Ideas;
 namespace Ideon.API.Services.Interfaces;
 // <summary>
 // Defines the contract for the idea service, which provides methods for managing ideas.
