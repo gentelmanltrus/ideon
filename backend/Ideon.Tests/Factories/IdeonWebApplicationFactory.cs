@@ -1,25 +1,39 @@
+
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
-//this file contains a custom implementation of WebApplicationFactory<Program> for integration testing. It configures the test server with in-memory settings for JWT authentication and sets the environment to "Testing". This allows the tests to run with specific configurations without affecting the production environment
+
 namespace Ideon.Tests.Factories;
-//this class is a custom implementation of WebApplicationFactory<Program> that configures the test server for integration tests. It overrides the ConfigureWebHost method to set up an in-memory configuration for JWT settings and specifies the environment as "Testing". This allows the tests to run with specific settings without affecting the production configuration
+//this class is a custom implementation of WebApplicationFactory<Program> that is used to create an in-memory test server for integration tests. It overrides the ConfigureWebHost method to set up the test environment, including configuring the application settings and connection string for the test database. The factory ensures that the same instance of the test server is used for all tests in the test suite.
 public class IdeonWebApplicationFactory : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.ConfigureAppConfiguration((context, config) =>
+        var connectionString =
+            Environment.GetEnvironmentVariable("IDEON_TEST_CONNECTION");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "IDEON_TEST_CONNECTION must point to a dedicated test database."
+            );
+        }
+
+        builder.UseEnvironment("Testing");
+
+        builder.ConfigureAppConfiguration((context, configuration) =>
         {
             var testSettings = new Dictionary<string, string?>
             {
-                ["Jwt:Key"] = "Ideon-Test-Only-Key-At-Least-32-Characters",
+                ["Jwt:Key"] =
+                    "Ideon-Test-Only-Key-At-Least-32-Characters",
                 ["Jwt:Issuer"] = "Ideon.Tests",
-                ["Jwt:Audience"] = "Ideon.Tests"
+                ["Jwt:Audience"] = "Ideon.Tests",
+                ["ConnectionStrings:DefaultConnection"] = connectionString
             };
 
-            config.AddInMemoryCollection(testSettings);
+            configuration.AddInMemoryCollection(testSettings);
         });
-
-        builder.UseEnvironment("Testing");
     }
 }
