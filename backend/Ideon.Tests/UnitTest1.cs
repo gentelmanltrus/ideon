@@ -1,4 +1,4 @@
-﻿namespace Ideon.Tests;
+namespace Ideon.Tests;
 
 public class UnitTest1
 {

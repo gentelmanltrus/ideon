@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Xunit;
 namespace Ideon.Tests.Integration;
 //this class contains integration tests for the Collaboration Requests API endpoints. It uses a WebApplicationFactory to create an in-memory test server and an HttpClient to send requests to the API. The tests verify that the API returns the expected status codes and content types, as well as validating the structure of the JSON responses.
 public class CollaborationRequestsApiTests : IClassFixture<WebApplicationFactory<Program>>

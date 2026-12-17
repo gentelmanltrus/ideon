@@ -1,5 +1,6 @@
 
 namespace Ideon.API.Exceptions;
+
 using Xunit;
 
 public class IdeaNotFoundExceptionTests

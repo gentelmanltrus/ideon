@@ -1,8 +1,8 @@
 using System.Security.Claims;
+using Ideon.API.DTOs.CollaborationRequests;
 using Ideon.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Ideon.API.DTOs.CollaborationRequests;
 namespace Ideon.API.Controllers;
 /// <summary> The CollaborationRequestsController class handles HTTP requests related to collaboration requests, providing endpoints for creating and retrieving collaboration requests for ideas.
 [ApiController]

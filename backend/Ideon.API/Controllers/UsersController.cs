@@ -1,11 +1,10 @@
 using System.Security.Claims;
+using Ideon.API.Data;
+using Ideon.API.DTOs.Ideas;
+using Ideon.API.DTOs.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Ideon.API.Data;
-using Ideon.API.Models;
-using Ideon.API.DTOs.Users;
-using Ideon.API.DTOs.Ideas;
 
 namespace Ideon.API.Controllers
 {
