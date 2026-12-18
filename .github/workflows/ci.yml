@@ -54,7 +54,22 @@ jobs:
           Jwt__Key: Ideon-CI-Only-Test-Signing-Key-Not-For-Production-2026
           Jwt__Issuer: Ideon.Tests
           Jwt__Audience: Ideon.Tests
-        run: dotnet test backend/Ideon.Tests/Ideon.Tests.csproj --configuration Release
+        run: dotnet test backend/Ideon.Tests/Ideon.Tests.csproj --configuration Release --collect:"XPlat Code Coverage"
+
+      - name: Install ReportGenerator
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Generate HTML coverage report
+        run: reportgenerator "-reports:backend/Ideon.Tests/TestResults/**/coverage.cobertura.xml" "-targetdir:backend/Ideon.Tests/coverage-report" "-reporttypes:Html"
+
+      - name: Upload backend coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-html
+          path: backend/Ideon.Tests/coverage-report/
+          if-no-files-found: error
 
       - name: Check formatting
         run: dotnet format backend/Ideon.API/Ideon.API.csproj --verify-no-changes --no-restore
