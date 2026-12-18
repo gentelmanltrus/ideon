@@ -24,3 +24,5 @@ dist/
 Thumbs.db
 #ignore techicaldemo.cs
 technicaldemo.cs
+# Ignore coverage reports
+backend/Ideon.Tests/coverage-report/
