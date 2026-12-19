@@ -54,7 +54,7 @@ jobs:
           Jwt__Key: Ideon-CI-Only-Test-Signing-Key-Not-For-Production-2026
           Jwt__Issuer: Ideon.Tests
           Jwt__Audience: Ideon.Tests
-        run: dotnet test backend/Ideon.Tests/Ideon.Tests.csproj --configuration Release --collect:"XPlat Code Coverage"
+        run: dotnet test backend/Ideon.Tests/Ideon.Tests.csproj --configuration Release --settings backend/Ideon.Tests/coverlet.runsettings --collect:"XPlat Code Coverage"
 
       - name: Install ReportGenerator
         run: |
