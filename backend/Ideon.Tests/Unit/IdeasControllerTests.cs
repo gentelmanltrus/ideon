@@ -101,13 +101,136 @@ public class IdeasControllerTests
         Assert.Equal(23, response.RouteValues?["id"]);
         Assert.Same(idea, response.Value);
     }
+    // Test that Update returns an UnauthorizedResult when the user ID claim is invalid. It verifies that the controller correctly handles cases where the authenticated user's ID is not available or invalid.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid")]
+    public async Task Update_WhenUserIdClaimIsInvalid_ReturnsUnauthorized(string? userId)
+    {
+        var controller = CreateController(userId);
+
+        var result = await controller.Update(7, new UpdateIdeaDto());
+
+        Assert.IsType<UnauthorizedResult>(result.Result);
+    }
+    // Test that Update returns a NotFoundResult when the idea does not exist. It verifies that the controller correctly handles cases where the service returns null for a non-existent idea.
+    [Fact]
+    public async Task Update_WhenIdeaDoesNotExist_ReturnsNotFound()
+    {
+        _ideaService.Returns(nameof(IIdeaService.GetByIdAsync), null);
+        var controller = CreateAuthenticatedController(12);
+
+        var result = await controller.Update(404, new UpdateIdeaDto());
+
+        Assert.IsType<NotFoundResult>(result.Result);
+    }
+    // Test that Update returns a ForbidResult when the caller is not the owner of the idea. It verifies that the controller correctly enforces ownership rules and prevents unauthorized updates.
+    [Fact]
+    public async Task Update_WhenCallerIsNotOwner_ReturnsForbidden()
+    {
+        _ideaService.Returns(
+            nameof(IIdeaService.GetByIdAsync),
+            new IdeaResponseDto { Id = 7, AuthorId = 13 });
+        var controller = CreateAuthenticatedController(12);
+
+        var result = await controller.Update(7, new UpdateIdeaDto());
+
+        Assert.IsType<ForbidResult>(result.Result);
+    }
+    // Test that Update returns an OkObjectResult with the updated idea when the caller is the owner. It verifies that the controller correctly updates the idea and returns the updated data in the response.
+    [Fact]
+    public async Task Update_WhenCallerIsOwner_ReturnsUpdatedIdea()
+    {
+        var updatedIdea = new IdeaResponseDto { Id = 7, AuthorId = 12 };
+        _ideaService.Returns(
+            nameof(IIdeaService.GetByIdAsync),
+            new IdeaResponseDto { Id = 7, AuthorId = 12 });
+        _ideaService.Returns(nameof(IIdeaService.UpdateAsync), updatedIdea);
+        var controller = CreateAuthenticatedController(12);
+
+        var result = await controller.Update(7, new UpdateIdeaDto());
+
+        var response = Assert.IsType<OkObjectResult>(result.Result);
+        Assert.Same(updatedIdea, response.Value);
+    }
+    // Test that Delete returns an UnauthorizedResult when the user ID claim is invalid. It verifies that the controller correctly handles cases where the authenticated user's ID is not available or invalid.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid")]
+    public async Task Delete_WhenUserIdClaimIsInvalid_ReturnsUnauthorized(string? userId)
+    {
+        var controller = CreateController(userId);
+
+        var result = await controller.Delete(7);
+
+        Assert.IsType<UnauthorizedResult>(result);
+    }
+    // Test that Delete returns a NotFoundResult when the idea does not exist. It verifies that the controller correctly handles cases where the service returns null for a non-existent idea.
+    [Fact]
+    public async Task Delete_WhenIdeaDoesNotExist_ReturnsNotFound()
+    {
+        _ideaService.Returns(nameof(IIdeaService.GetByIdAsync), null);
+        var controller = CreateAuthenticatedController(12);
+
+        var result = await controller.Delete(404);
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+    // Test that Delete returns a ForbidResult when the caller is not the owner of the idea. It verifies that the controller correctly enforces ownership rules and prevents unauthorized deletions.
+    [Fact]
+    public async Task Delete_WhenCallerIsNotOwner_ReturnsForbidden()
+    {
+        _ideaService.Returns(
+            nameof(IIdeaService.GetByIdAsync),
+            new IdeaResponseDto { Id = 7, AuthorId = 13 });
+        var controller = CreateAuthenticatedController(12);
+
+        var result = await controller.Delete(7);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+    // Test that Delete returns a NoContentResult when the service successfully deletes the idea. It verifies that the controller correctly handles successful deletions and returns the appropriate HTTP status code.
+    [Fact]
+    public async Task Delete_WhenServiceDeletesIdea_ReturnsNoContent()
+    {
+        _ideaService.Returns(
+            nameof(IIdeaService.GetByIdAsync),
+            new IdeaResponseDto { Id = 7, AuthorId = 12 });
+        _ideaService.Returns(nameof(IIdeaService.DeleteAsync), true);
+        var controller = CreateAuthenticatedController(12);
+
+        var result = await controller.Delete(7);
+
+        Assert.IsType<NoContentResult>(result);
+    }
+    // Test that Delete returns a NotFoundResult when the service fails to delete the idea. It verifies that the controller correctly handles cases where the service indicates that the deletion was unsuccessful.
+    [Fact]
+    public async Task Delete_WhenServiceReturnsFalse_ReturnsNotFound()
+    {
+        _ideaService.Returns(
+            nameof(IIdeaService.GetByIdAsync),
+            new IdeaResponseDto { Id = 7, AuthorId = 12 });
+        _ideaService.Returns(nameof(IIdeaService.DeleteAsync), false);
+        var controller = CreateAuthenticatedController(12);
+
+        var result = await controller.Delete(7);
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
     //this method creates an instance of the IdeasController with a mocked authenticated user. It sets up the controller's HttpContext with a ClaimsPrincipal containing the specified user ID, allowing for testing of controller actions that require authentication.
     private IdeasController CreateAuthenticatedController(int userId)
     {
+        return CreateController(userId.ToString());
+    }
+
+    private IdeasController CreateController(string? userId)
+    {
         var controller = new IdeasController((IIdeaService)_ideaService);
-        var identity = new ClaimsIdentity(
-            new[] { new Claim(ClaimTypes.NameIdentifier, userId.ToString()) },
-            "Test");
+        var claims = userId is null
+            ? Array.Empty<Claim>()
+            : new[] { new Claim(ClaimTypes.NameIdentifier, userId) };
+        var identity = new ClaimsIdentity(claims, "Test");
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext

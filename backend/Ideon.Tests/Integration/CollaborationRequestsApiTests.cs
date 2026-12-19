@@ -1,9 +1,9 @@
 
 using System.Net;
+using Ideon.API.DTOs.CollaborationRequests;
 using Ideon.Tests.Factories;
 
 namespace Ideon.Tests.Integration;
-//this class contains integration tests for the Collaboration Requests API endpoints. It uses the IdeonWebApplicationFactory to create an in-memory test server and an HttpClient to send requests to the API. The tests verify that the API returns the expected status codes for the /api/collaboration-requests/mine endpoint.
 [Collection("Ideon API")]
 public sealed class CollaborationRequestsApiTests
 {
@@ -14,7 +14,7 @@ public sealed class CollaborationRequestsApiTests
     {
         _client = factory.CreateClient();
     }
-//this test verifies that the GET /api/collaboration-requests/mine endpoint returns a 401 Unauthorized status code when no authentication token is provided. It sends a GET request to the endpoint and checks that the status code is 401, indicating that the request was not authorized due to missing or invalid credentials.
+
     [Fact]
     public async Task GetMine_WithoutToken_ReturnsUnauthorized()
     {
@@ -27,5 +27,59 @@ public sealed class CollaborationRequestsApiTests
             HttpStatusCode.Unauthorized,
             response.StatusCode
         );
+    }
+    //this test checks that the GetMine endpoint returns an Unauthorized response when accessed without a valid authentication token. It verifies that the API correctly enforces authentication for retrieving collaboration requests associated with the authenticated user.
+    [Fact]
+    public async Task AcceptedRequest_AllowsParticipantsToExchangeMessages()
+    {
+        var author = await IntegrationApiTestSupport.RegisterAndLoginAsync(_client);
+        var builder = await IntegrationApiTestSupport.RegisterAndLoginAsync(_client);
+        var idea = await IntegrationApiTestSupport.CreateIdeaAsync(
+            _client,
+            author.Token);
+
+        using var requestResponse = await IntegrationApiTestSupport.SendAuthenticatedAsync(
+            _client,
+            HttpMethod.Post,
+            $"/api/ideas/{idea.Id}/collaboration-requests",
+            builder.Token);
+        Assert.Equal(HttpStatusCode.Created, requestResponse.StatusCode);
+        var request = await IntegrationApiTestSupport.ReadRequiredAsync<
+            CollaborationRequestResponseDto>(requestResponse.Content);
+
+        using var statusResponse = await IntegrationApiTestSupport.SendAuthenticatedAsync(
+            _client,
+            HttpMethod.Patch,
+            $"/api/collaboration-requests/{request.Id}/status",
+            author.Token,
+            new UpdateCollaborationRequestStatusDto { Status = "Accepted" });
+        Assert.Equal(HttpStatusCode.OK, statusResponse.StatusCode);
+        var accepted = await IntegrationApiTestSupport.ReadRequiredAsync<
+            CollaborationRequestResponseDto>(statusResponse.Content);
+        Assert.Equal("Accepted", accepted.Status);
+
+        const string messageContent = "Let's build this together.";
+        using var messageResponse = await IntegrationApiTestSupport.SendAuthenticatedAsync(
+            _client,
+            HttpMethod.Post,
+            $"/api/collaboration-requests/{request.Id}/messages",
+            builder.Token,
+            new CreateCollaborationMessageDto { Content = messageContent });
+        Assert.Equal(HttpStatusCode.Created, messageResponse.StatusCode);
+        var message = await IntegrationApiTestSupport.ReadRequiredAsync<
+            CollaborationMessageResponseDto>(messageResponse.Content);
+        Assert.Equal(request.Id, message.CollaborationRequestId);
+        Assert.Equal(builder.UserId, message.SenderId);
+        Assert.Equal(messageContent, message.Content);
+
+        using var messagesResponse = await IntegrationApiTestSupport.SendAuthenticatedAsync(
+            _client,
+            HttpMethod.Get,
+            $"/api/collaboration-requests/{request.Id}/messages",
+            author.Token);
+        Assert.Equal(HttpStatusCode.OK, messagesResponse.StatusCode);
+        var messages = await IntegrationApiTestSupport.ReadRequiredAsync<
+            List<CollaborationMessageResponseDto>>(messagesResponse.Content);
+        Assert.Contains(messages, item => item.Id == message.Id);
     }
 }
