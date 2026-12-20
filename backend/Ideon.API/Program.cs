@@ -2,6 +2,7 @@ using System.Text;
 using Ideon.API.Data;
 using Ideon.API.Interfaces;
 using Ideon.API.Middleware;
+using Ideon.API.Monitoring;
 using Ideon.API.Services;
 using Ideon.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -10,6 +11,7 @@ using Microsoft.IdentityModel.Tokens;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+
 var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -28,7 +30,9 @@ builder.Services
     {
         metrics
             .AddAspNetCoreInstrumentation()
-            .AddHttpClientInstrumentation();
+            .AddHttpClientInstrumentation()
+            .AddMeter(IdeonMetrics.MeterName)
+            .AddPrometheusExporter();
     });
 // controller services are added to the dependency injection container, allowing them to be discovered and used by the application.
 builder.Services.AddControllers();
@@ -102,6 +106,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.MapPrometheusScrapingEndpoint();
 app.MapHealthChecks("/health");
 // Apply any pending migrations to the database when the application starts. This ensures that the database schema is up-to-date with the latest changes defined in the application's code. It uses a scoped service provider to create a scope for resolving the AppDbContext, and then calls Database.MigrateAsync() to apply migrations.
 using (var scope = app.Services.CreateScope())
