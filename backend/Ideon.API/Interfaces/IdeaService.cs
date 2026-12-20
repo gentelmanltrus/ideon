@@ -3,6 +3,7 @@ using Ideon.API.DTOs.Common;
 using Ideon.API.DTOs.Ideas;
 using Ideon.API.Extensions;
 using Ideon.API.Models;
+using Ideon.API.Monitoring;
 using Ideon.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 namespace Ideon.API.Services;
@@ -157,6 +158,7 @@ public class IdeaService : IIdeaService
 
         _context.Ideas.Add(idea);
         await _context.SaveChangesAsync();
+        IdeonMetrics.RecordIdeaCreated();// Record metric - The "ideon_ideas_created" metric is recorded using the IdeonMetrics.RecordIdeaCreated() method, which increments the counter for successfully created ideas.
 
         return (await GetByIdAsync(idea.Id))!;
     }

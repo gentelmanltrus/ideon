@@ -1,5 +1,7 @@
+using System.Diagnostics.Metrics;
 using Ideon.API.Data;
 using Ideon.API.DTOs.Ideas;
+using Ideon.API.Monitoring;
 using Ideon.API.Models;
 using Ideon.API.Services;
 using Microsoft.EntityFrameworkCore;
@@ -221,6 +223,42 @@ public class IdeaServiceTests
         Assert.True(result.LookingForBuilder);
         Assert.Single(await context.Ideas.ToListAsync());
     }
+    //this test checks that the CreateAsync method records the "ideon_ideas_created" metric when a new idea is successfully created. It verifies that the metric is incremented appropriately.
+    [Fact]
+    public async Task CreateAsync_RecordsIdeasCreatedMetric()
+    {
+        long measurements = 0;
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, meterListener) =>
+            {
+                if (instrument.Meter.Name == IdeonMetrics.MeterName
+                    && instrument.Name == "ideon_ideas_created")
+                {
+                    meterListener.EnableMeasurementEvents(instrument);
+                }
+            }
+        };
+        listener.SetMeasurementEventCallback<long>(
+            (_, measurement, _, _) => Interlocked.Add(ref measurements, measurement));
+        listener.Start();
+
+        await using var context = CreateContext();
+        await AddAuthorAndCategoryAsync(context);
+        var service = new IdeaService(context);
+
+        await service.CreateAsync(
+            new CreateIdeaDto
+            {
+                Title = "Metric test idea",
+                Description = "Created to verify the metric.",
+                CategoryId = CategoryId
+            },
+            AuthorId);
+
+        Assert.True(measurements >= 1);
+    }
+
     //this test checks that the CreateAsync method throws an ArgumentException when the specified author does not exist in the database. It verifies that the method correctly handles cases where the provided author ID is invalid.
     [Fact]
     public async Task CreateAsync_WhenAuthorDoesNotExist_ThrowsArgumentException()
