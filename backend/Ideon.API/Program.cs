@@ -91,7 +91,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services
     .AddHealthChecks()
     .AddNpgSql(
-        builder.Configuration.GetConnectionString("DefaultConnection")!);
+        builder.Configuration.GetConnectionString("DefaultConnection")!,
+        name: "postgres",
+        tags: new[] { "ready" }
+    );
 
 // Add CORS policy to allow requests from the frontend application running on http://localhost:5173. cors is a security feature implemented by web browsers that restricts web pages from making requests to a different domain than the one that served the web page. By adding this CORS policy, the backend API allows requests from the specified frontend origin, enabling communication between the frontend and backend during development.
 builder.Services.AddCors(options =>
