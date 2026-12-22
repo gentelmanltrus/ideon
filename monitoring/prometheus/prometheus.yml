@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+#scrape interval is set to every 5 seconds. what it does is define how often Prometheus will scrape metrics from the configured targets. You can adjust this value based on your monitoring needs.
+scrape_configs:
+  - job_name: "ideon-api" #job_name is app name in prometheus
+    metrics_path: /metrics #metrics_path specifies the endpoint where Prometheus will scrape metrics from the target. In this case, it is set to /metrics, which is a common endpoint for exposing metrics in applications.
+    static_configs: #static_configs is used to define the static targets that Prometheus will scrape metrics from. In this case, it is configured with a single target.
+      - targets:
+          - "host.docker.internal:5104" #targets define the endpoints that Prometheus will scrape metrics from. In this case, it is set to "host.docker.internal:5104", which is the address of the ideon-api service running on the host machine. You can replace this with the appropriate address and port for your specific service.
