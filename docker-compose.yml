@@ -1,0 +1,33 @@
+# Docker Compose configuration for Prometheus and Grafana
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0 #this is the Prometheus image version being used. You can change this to a different version if needed.
+    container_name: ideon-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes: #volumes are used to persist data and configuration for Prometheus. In this case, two volumes are defined:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped #this restart policy ensures that the Prometheus container will automatically restart unless it is explicitly stopped. This helps maintain the availability of the monitoring service in case of failures or restarts.
+
+  grafana:
+    image: grafana/grafana:12.0.0 #this is the Grafana image version being used. You can change this to a different version if needed.
+    container_name: ideon-grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes: #volumes are used to persist data and configuration for Grafana. In this case, two volumes are defined:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped #this restart policy ensures that the Grafana container will automatically restart unless it is explicitly stopped. This helps maintain the availability of the visualization service in case of failures or restarts.
+
+volumes:
+  prometheus-data:
+  grafana-data:
